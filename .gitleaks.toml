@@ -1,0 +1,5 @@
+[extend]
+useDefault = true
+
+# Keep the default Gitleaks rules enabled.
+# Add narrow, documented custom rules only when the project needs them.
