@@ -1,0 +1,82 @@
+
+flowchart TB
+
+    %% External actors
+    C["Candidate"]
+    E["Employer"]
+    A["Platform Administrator"]
+    V["External Certificate Verifier"]
+
+    %% Public trust boundary
+    subgraph TB1["TB-1: Public Internet - Untrusted Zone"]
+        C
+        E
+        V
+    end
+
+    %% Authenticated application zone
+    subgraph TB2["TB-2: Authenticated Application Zone"]
+        WAF["WAF / API Gateway"]
+        AUTH["Authentication Service"]
+        API["Application API"]
+        UPLOAD["Resume Upload Service"]
+        SCAN["File Validation and Malware Scanner"]
+        TENANT["Tenant Authorization Service"]
+    end
+
+    %% Tenant isolation boundary
+    subgraph TB3["TB-3: Tenant Data Isolation Boundary"]
+        DB[("Tenant-Aware Database")]
+        STORAGE[("Private Resume Object Storage")]
+    end
+
+    %% Administrative boundary
+    subgraph TB4["TB-4: Privileged Admin Boundary"]
+        ADMIN["Admin Console with MFA"]
+        AUDIT[("Protected Audit Logs")]
+    end
+
+    %% Cryptographic boundary
+    subgraph TB5["TB-5: Cryptographic Key-Custody Boundary"]
+        SIGN["Ed25519 Signing Service"]
+        VAULT[("Protected HSM / KMS / Key Vault")]
+        PUBLICKEY[("Trusted Public Key Registry")]
+    end
+
+    %% Authentication and application flows
+    C -->|"Login credentials"| WAF
+    E -->|"Login credentials"| WAF
+    WAF --> AUTH
+    AUTH -->|"Verified identity and session"| API
+
+    %% Application authorization
+    C -->|"Application requests"| WAF
+    E -->|"Employer requests"| WAF
+    WAF --> API
+    API --> TENANT
+    TENANT -->|"Authorized tenant-scoped query"| DB
+
+    %% Resume upload flow
+    C -->|"Resume file"| WAF
+    API --> UPLOAD
+    UPLOAD -->|"Untrusted file"| SCAN
+    SCAN -->|"Validated clean file"| STORAGE
+    API -->|"Authorized download request"| STORAGE
+
+    %% Admin flow
+    A -->|"MFA-protected access"| ADMIN
+    ADMIN -->|"Authorized admin operation"| API
+    ADMIN --> AUDIT
+    API --> AUDIT
+
+    %% Certificate signing flow
+    API -->|"Authorized signing request"| SIGN
+    SIGN -->|"Private-key operation"| VAULT
+    SIGN -->|"Signed certificate"| API
+    SIGN --> PUBLICKEY
+    V -->|"Certificate verification"| PUBLICKEY
+
+    %% Audit
+    AUTH --> AUDIT
+    UPLOAD --> AUDIT
+    SIGN --> AUDIT
