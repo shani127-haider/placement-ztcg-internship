@@ -1,0 +1,12 @@
+{
+  "name": "hardening-lab",
+  "version": "1.0.0",
+  "description": "Node.js application for Docker and Nginx security hardening",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
